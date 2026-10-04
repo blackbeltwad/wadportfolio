@@ -1,0 +1,17 @@
+{
+  "name": "wadley-moise-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wadley Moise portfolio - static site",
+  "scripts": {
+    "start": "serve site -l 3000",
+    "dev": "serve site -l 3000"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "serve": "^14.2.4"
+  }
+}
