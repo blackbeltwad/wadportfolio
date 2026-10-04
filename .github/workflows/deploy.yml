@@ -1,0 +1,36 @@
+name: Publish site to wadwarp.ca repo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Pushes the contents of site/ to the public repo Moisekenge/wadwarp.ca
+      # (branch main), which GitHub Pages serves at https://wadwarp.ca.
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          deploy_key: ${{ secrets.DEPLOY_KEY }}
+          external_repository: Moisekenge/wadwarp.ca
+          publish_branch: main
+          publish_dir: ./site
+          cname: wadwarp.ca
+          force_orphan: true
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit_message: "Publish site from"
