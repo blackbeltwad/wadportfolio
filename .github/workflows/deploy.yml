@@ -21,12 +21,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Pushes the contents of site/ to the public repo Moisekenge/wadwarp.ca
+      # Pushes the contents of site/ to the public repo blackbeltwad/wadwarp.ca
       # (branch main), which GitHub Pages serves at https://wadwarp.ca.
       - uses: peaceiris/actions-gh-pages@v4
         with:
           deploy_key: ${{ secrets.DEPLOY_KEY }}
-          external_repository: Moisekenge/wadwarp.ca
+          external_repository: blackbeltwad/wadwarp.ca
           publish_branch: main
           publish_dir: ./site
           cname: www.wadwarp.ca
