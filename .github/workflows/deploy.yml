@@ -1,4 +1,4 @@
-name: Publish site to wadwarp.ca repo
+name: Deploy site to GitHub Pages
 
 on:
   push:
@@ -10,27 +10,24 @@ on:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
-  group: publish
+  group: pages
   cancel-in-progress: true
 
 jobs:
-  publish:
+  deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-
-      # Pushes the contents of site/ to the public repo blackbeltwad/wadwarp.ca
-      # (branch main), which GitHub Pages serves at https://wadwarp.ca.
-      - uses: peaceiris/actions-gh-pages@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
-          deploy_key: ${{ secrets.DEPLOY_KEY }}
-          external_repository: blackbeltwad/wadwarp.ca
-          publish_branch: main
-          publish_dir: ./site
-          cname: www.wadwarp.ca
-          force_orphan: true
-          user_name: github-actions[bot]
-          user_email: 41898282+github-actions[bot]@users.noreply.github.com
-          commit_message: "Publish site from"
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
