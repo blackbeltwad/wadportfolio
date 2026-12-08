@@ -10,7 +10,7 @@
 <meta property="og:title" content="Wadley Moïse">
 <meta property="og:description" content="Wadley Moïse, software engineer and Computer Science student at uOttawa. Mobisoins, Fleurr, Éclaire and a poker AI.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://www.wadwarp.ca/">
+<meta property="og:url" content="https://wadwarp.ca/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.35' stop-color='%23c9d8ff'/%3E%3Cstop offset='1' stop-color='%23040A18' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%23081430'/%3E%3Ccircle cx='32' cy='32' r='26' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23fff'/%3E%3C/svg%3E">
 <style>html,body{margin:0;padding:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -126,6 +126,8 @@ p{margin:0}
 /* Pinned scenes */
 .scene{position:relative;height:var(--len,300vh)}
 .pin > .wrap{will-change:opacity,transform}
+main,footer,.hero{transition:opacity .55s cubic-bezier(.4,0,.2,1)}
+html.veil main,html.veil footer,html.veil .hero{opacity:0;transition-duration:.3s}
 .pin{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center;overflow:hidden;padding-top:52px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}
 .badge{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;font-family:var(--text);font-size:13px;font-weight:500;color:#E1E8FF;padding:7px 13px;border-radius:12px;background:radial-gradient(140% 180% at 30% 0%,rgba(215,225,255,.14),rgba(120,140,220,.05) 60%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(190,200,255,.16),0 0 22px rgba(150,170,255,.12)}
@@ -428,7 +430,7 @@ a,button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   const clamp = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b);
   const ease = t => 1 - Math.pow(1 - t, 3);
   const hero = document.querySelector('.hero');
-  let heroScroll = 0, activeId = null;
+  let heroScroll = 0, activeId = null, jumping = false;
 
   /* ---------- Night sky (WebGL) ---------- */
   const canvas = document.getElementById('gl');
@@ -530,8 +532,11 @@ void main(){
   } catch (e) { prog = null; canvas.style.display = 'none'; }
 
   let pan = 0, dim = 0;
+  let maxScroll = 1;
+  const measure = () => { maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight); };
+  measure(); addEventListener('resize', measure); addEventListener('load', measure);
   function bgState() {
-    const vh = innerHeight, max = document.documentElement.scrollHeight - vh, y = scrollY;
+    const vh = innerHeight, max = maxScroll, y = scrollY;
     const a = ease(clamp(y / (vh * .9))), b = ease(clamp((y - (max - vh * 1.15)) / (vh * 1.15)));
     pan = a * (1 - b * .92); dim = .5 * a * (1 - b * .8);
   }
@@ -650,37 +655,42 @@ void main(){
     }
   };
 
-  function sceneProgress(el) {
+  function sceneProgress(r) {
     if (reduce) return 1;
-    const r = el.getBoundingClientRect(), vh = innerHeight;
+    const vh = innerHeight;
     if (desktop.matches) return clamp(-r.top / (r.height - vh));
     return clamp((vh * .85 - r.top) / (r.height * .75));
   }
 
+  let heroH = hero.offsetHeight;
+  addEventListener('resize', () => { heroH = hero.offsetHeight; });
   function onScroll() {
-    const y = scrollY;
+    const y = scrollY, vh = innerHeight;
+    const r = fill.getBoundingClientRect();
+    const rects = scenes.map(s => s.getBoundingClientRect());
     nav.classList.toggle('scrolled', y > 8);
-    heroScroll = clamp(y / hero.offsetHeight);
+    heroScroll = clamp(y / heroH);
     if (!reduce) {
       inner.style.transform = 'translateY(' + (heroScroll * 110) + 'px) scale(' + (1 - heroScroll * .07) + ')';
       inner.style.opacity = String(Math.max(0, 1 - heroScroll * 1.6));
     }
-    const r = fill.getBoundingClientRect();
     const fp = reduce ? 1 : clamp((innerHeight * .82 - r.top) / (r.height + innerHeight * .25));
     const lit = fp * words.length * 1.08;
     words.forEach((w, i) => { w.style.opacity = String(.16 + .84 * clamp(lit - i)); });
-    scenes.forEach(s => {
-      update[s.dataset.scene](sceneProgress(s));
+    scenes.forEach((s, i) => {
+      const r = rects[i];
+      if (r.bottom < -vh * .5 || r.top > vh * 1.5) return;
+      update[s.dataset.scene](sceneProgress(r));
       if (reduce) return;
-      const r = s.getBoundingClientRect(), vh = innerHeight, w = s.firstElementChild.firstElementChild;
+      const w = s.firstElementChild.firstElementChild;
       const enter = ease(clamp((vh - r.top) / (vh * .6))), exit = ease(clamp((r.bottom - vh * .25) / (vh * .6)));
       const o = Math.min(enter, exit);
       w.style.opacity = String(o);
       w.style.transform = 'translateY(' + ((1 - enter) * 36 - (1 - exit) * 28) + 'px) scale(' + (.975 + .025 * o) + ')';
     });
-    const mid = innerHeight * .5;
-    const cur = scenes.find(s => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; });
-    setActive(cur ? cur.id : null);
+    const mid = vh * .5;
+    const ci = rects.findIndex(r => r.top <= mid && r.bottom >= mid);
+    if (!jumping) setActive(ci >= 0 ? scenes[ci].id : null);
   }
   const tabs = [...document.querySelectorAll('.switch a')];
   const thumb = document.querySelector('.switch .thumb');
@@ -694,6 +704,7 @@ void main(){
   }
   let glideRaf = 0;
   const stopGlide = () => cancelAnimationFrame(glideRaf);
+  addEventListener('resize', () => { measure(); });
   addEventListener('wheel', stopGlide, { passive: true });
   addEventListener('touchstart', stopGlide, { passive: true });
   function glide(to) {
@@ -704,12 +715,30 @@ void main(){
     const io = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
     (function step(now) { const k = Math.min((now - t0) / dur, 1); scrollTo(0, from + d * io(k)); if (k < 1) glideRaf = requestAnimationFrame(step); })(t0);
   }
+  let jumpTimer = 0;
+  function jump(to, id) {
+    to = Math.max(0, Math.min(to, maxScroll));
+    if (reduce) { scrollTo(0, to); return; }
+    stopGlide(); clearTimeout(jumpTimer);
+    if (Math.abs(to - scrollY) < innerHeight * .9) { glide(to); return; }
+    jumping = true;
+    if (id && tabs.some(t => t.dataset.target === id)) { activeId = undefined; setActive(id); }
+    document.documentElement.classList.add('veil');
+    jumpTimer = setTimeout(() => {
+      scrollTo(0, to);
+      onScroll();
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        document.documentElement.classList.remove('veil');
+        jumping = false;
+      }));
+    }, 320);
+  }
   document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
     const id = a.getAttribute('href').slice(1), s = document.getElementById(id);
     if (!s) return;
     e.preventDefault();
     const pinned = desktop.matches && !reduce && s.matches('[data-scene]');
-    glide(id === 'top' ? 0 : pinned ? s.offsetTop + (s.offsetHeight - innerHeight) * .92 : s.offsetTop - nav.offsetHeight - 8);
+    jump(id === 'top' ? 0 : pinned ? s.offsetTop + (s.offsetHeight - innerHeight) * .92 : s.offsetTop - nav.offsetHeight - 8, id);
   }));
   addEventListener('resize', () => { const id = activeId; activeId = undefined; setActive(id); });
   let ticking = false;
